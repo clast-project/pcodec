@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Pcodec/Pcodec.csproj" />
+  <Project Path="tests/Pcodec.Tests/Pcodec.Tests.csproj" />
+  <Project Path="bench/Pcodec.Bench/Pcodec.Bench.csproj" />
+</Solution>

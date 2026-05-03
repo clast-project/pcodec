@@ -1,0 +1,5 @@
+# Default: LF for text, normalized at commit time.
+* text=auto eol=lf
+
+# Binary fixtures.
+*.pco binary

@@ -1,0 +1,57 @@
+name: Release
+
+# Tag a release: `git tag v0.1.0 && git push origin v0.1.0`
+# This builds, tests, packs, attaches the .nupkg/.snupkg to a GitHub Release,
+# and pushes to NuGet.org. Requires the NUGET_API_KEY repo secret.
+on:
+  push:
+    tags: ['v*.*.*']
+
+jobs:
+  pack-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # for creating the GitHub Release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so SourceLink builds correctly
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Tag → version (strip leading "v")
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore
+        run: dotnet restore pcodec.slnx
+
+      - name: Build (Release)
+        run: dotnet build pcodec.slnx -c Release --no-restore -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Test (net10.0)
+        run: dotnet test pcodec.slnx -c Release --no-build --framework net10.0
+
+      - name: Pack
+        run: dotnet pack src/Pcodec/Pcodec.csproj -c Release --no-build -p:Version=${{ steps.ver.outputs.version }} -o ./artifacts
+
+      - name: Publish to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "NUGET_API_KEY secret is not set; skipping NuGet push."
+            exit 0
+          fi
+          dotnet nuget push './artifacts/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+
+      - name: Create GitHub Release with .nupkg attached
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+          generate_release_notes: true

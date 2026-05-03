@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Linux job covers net10.0 + net8.0 + netstandard2.0 builds.
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Restore
+        run: dotnet restore pcodec.slnx
+      - name: Build (Release)
+        run: dotnet build pcodec.slnx -c Release --no-restore
+      - name: Test (net10.0)
+        run: dotnet test pcodec.slnx -c Release --no-build --framework net10.0 --logger "console;verbosity=normal"
+
+  # Windows job additionally exercises the netstandard2.0 build via the net472
+  # test target (Half / SIMD-free / older BCL polyfills are netstandard2.0-only).
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Restore
+        run: dotnet restore pcodec.slnx
+      - name: Build (Release)
+        run: dotnet build pcodec.slnx -c Release --no-restore
+      - name: Test (net10.0)
+        run: dotnet test pcodec.slnx -c Release --no-build --framework net10.0 --logger "console;verbosity=normal"
+      - name: Test (net472 — exercises netstandard2.0 build of the library)
+        run: dotnet test pcodec.slnx -c Release --no-build --framework net472 --logger "console;verbosity=normal"
