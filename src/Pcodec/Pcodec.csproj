@@ -11,7 +11,7 @@
     <AssemblyName>Clast.Pcodec</AssemblyName>
 
     <PackageId>Clast.Pcodec</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>clast-project</Authors>
     <Company>clast-project</Company>
     <Description>Pco numeric compression codec: wire-compatible with the pcodec/pcodec Rust reference implementation.</Description>

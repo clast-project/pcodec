@@ -12,6 +12,7 @@ Encoder and decoder feature-parity with the Rust reference for the wrapped/stand
 - **Delta encoding** — NoOp, Consecutive, Lookback, Conv1.
 - **Auto-pick** — per-chunk brute-force across detected mode candidates and all delta variants.
 - **Streaming** — `PcoReader<T>` over `ReadOnlySequence<byte>`, `PcoWriter<T>` over `IBufferWriter<byte>`.
+- **Wrapped format** — `PcoWrappedDecoder<T>` / `PcoWrappedEncoder<T>` for hosts that manage chunk/page framing themselves (Vortex, parquet's pco extension, etc.).
 - **Multi-chunk** — transparent for inputs above the per-chunk format limit.
 - **Cross-validated** — every encoder feature is tested by encoding through Clast.Pcodec and decoding through the Rust reference binary.
 
@@ -34,6 +35,18 @@ using var reader = new PcoReader<double>(memory);
 Span<double> dst = stackalloc double[256];
 while (reader.ReadBatch(dst) is var n && n > 0)
     Process(dst.Slice(0, n));
+
+// Wrapped format (host manages framing — Vortex, parquet, ClickHouse)
+var encoder = new PcoWrappedEncoder<double>();
+ReadOnlySpan<byte> header = encoder.Header;          // 1–2 bytes; persist alongside the array
+WrappedChunkBytes wrapped = encoder.EncodeChunk(values);
+//   wrapped.ChunkMeta — store once per chunk
+//   wrapped.Page      — store once per page (1 page per chunk in this encoder)
+
+var decoder = new PcoWrappedDecoder<double>(header);
+ChunkHandle chunk = decoder.BeginChunk(wrapped.ChunkMeta);
+double[] dst = new double[pageElementCount];
+decoder.DecodePage(chunk, wrapped.Page, pageElementCount, dst);
 ```
 
 ## Layout
