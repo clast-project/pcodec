@@ -11,7 +11,17 @@
     <AssemblyName>Clast.Pcodec</AssemblyName>
 
     <PackageId>Clast.Pcodec</PackageId>
-    <Version>0.1.1</Version>
+    <!-- Local default only; release.yml packs with -p:Version=<tag>. -->
+    <Version>0.2.0</Version>
+    <!-- Held across the whole 0.2.x line so consumers don't need a binding
+         redirect per patch. Under 0.x semver the minor is the breaking slot,
+         so bump this to 0.3.0.0 at the next breaking release. Hardcoded rather
+         than derived from $(Version), which the release tag overrides. -->
+    <AssemblyVersion>0.2.0.0</AssemblyVersion>
+    <!-- FileVersion would otherwise default to the pinned AssemblyVersion; track
+         the real version so builds stay distinguishable. Skipped for prerelease
+         values, which are not valid Win32 file versions. -->
+    <FileVersion Condition="!$(Version.Contains('-'))">$(Version)</FileVersion>
     <Authors>clast-project</Authors>
     <Company>clast-project</Company>
     <Description>Pco numeric compression codec: wire-compatible with the pcodec/pcodec Rust reference implementation.</Description>
@@ -43,8 +53,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Clast.Pcodec.Tests" />
-    <InternalsVisibleTo Include="Clast.Pcodec.Bench" />
+    <InternalsVisibleTo Include="Clast.Pcodec.Tests" Key="$(ClastPublicKey)" />
+    <InternalsVisibleTo Include="Clast.Pcodec.Bench" Key="$(ClastPublicKey)" />
   </ItemGroup>
 
 </Project>
